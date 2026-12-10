@@ -1,3 +1,5 @@
+import { createClurimg } from "./clurimg-wasm.mjs";
+
 const fileInput = document.querySelector("#file");
 const drop = document.querySelector("#drop");
 const color = document.querySelector("#color");
@@ -10,17 +12,12 @@ const result = document.querySelector("#result");
 const inputContext = original.getContext("2d", { willReadFrequently: true });
 const outputContext = result.getContext("2d");
 
-let wasm;
+let library;
 let source;
 let filename;
 let request = 0;
 
-const engine = (async () => {
-  const response = await fetch("clurimg.wasm");
-  if (!response.ok) throw new Error("WASM недоступен");
-  const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
-  return instance.exports;
-})();
+const engine = createClurimg();
 
 engine.catch(() => {
   status.textContent = "Не удалось загрузить WASM. Откройте собранную демку через локальный HTTP-сервер.";
@@ -29,18 +26,11 @@ engine.catch(() => {
 function render() {
   if (!source) return;
 
-  const { memory, __heap_base: heap, recolor_rgba: recolor } = wasm;
-  const end = heap.value + source.data.length;
-  const pageSize = 65536;
-  if (end > memory.buffer.byteLength) {
-    memory.grow(Math.ceil((end - memory.buffer.byteLength) / pageSize));
-  }
-  const pixels = new Uint8Array(memory.buffer, heap.value, source.data.length);
-  pixels.set(source.data);
-  const matched = recolor(heap.value, pixels.length / 4, parseInt(color.value.slice(1), 16),
-                          Number(fill.checked));
-  const preview = new ImageData(new Uint8ClampedArray(pixels), source.width, source.height);
-  outputContext.putImageData(preview, 0, 0);
+  const { imageData, matched } = library.recolor(source, {
+    color: color.value,
+    fullFill: fill.checked
+  });
+  outputContext.putImageData(imageData, 0, 0);
   status.textContent = matched ? filename : `${filename} · Нет пикселей для перекраски`;
   previews.hidden = false;
   save.disabled = false;
@@ -64,7 +54,7 @@ async function openFile(file) {
   status.textContent = "Загрузка изображения…";
   const url = URL.createObjectURL(file);
   try {
-    wasm = await engine;
+    library = await engine;
     const image = new Image();
     image.src = url;
     await image.decode();
@@ -78,7 +68,7 @@ async function openFile(file) {
     renderPreview();
   } catch {
     if (current === request) {
-      status.textContent = wasm ? "Браузер не смог открыть это изображение." :
+      status.textContent = library ? "Браузер не смог открыть это изображение." :
         "Не удалось загрузить WASM. Откройте собранную демку через локальный HTTP-сервер.";
     }
   } finally {

@@ -4,7 +4,7 @@ C++17-библиотека для перекраски изображений. �
 оттенки, сохраняя светотень. Полная заливка меняет цвет всех пикселей с ненулевой
 альфой. Оба режима сохраняют прозрачность.
 
-## Сборка и подключение
+## Подключение в C++
 
 Понадобятся CMake 3.16+ и компилятор C++17. Декодер `stb_image` и кодировщик
 `stb_image_write` включены в каталог `third_party`.
@@ -46,7 +46,9 @@ int main() {
 `process` возвращают `std::nullopt`, а `apply` возвращает `false`.
 Ошибки чтения, записи и неверные параметры передаются через исключения.
 
-## WASM-демка
+## Подключение WebAssembly в браузере
+
+### Сборка и запуск демки
 
 Для сборки демки дополнительно нужны Clang с поддержкой WebAssembly и `wasm-ld`.
 
@@ -63,6 +65,49 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory build/demo
 Файл обрабатывается локально. Браузер декодирует изображение и сохраняет PNG, а
 WASM выполняет перекраску тем же кодом C++, что и нативная библиотека. Доступные
 форматы определяет браузер. Для анимированных изображений демка обрабатывает один кадр.
+
+### Использование как библиотеки
+
+Скопируйте `clurimg-wasm.mjs` и `clurimg.wasm` из `build/demo/` в свой веб-проект
+и отдавайте их по HTTP. Готовые файлы также есть в ветке
+[`gh-pages`](https://github.com/nestorvashenko/clurimg/tree/gh-pages).
+
+Пример перекрашивает картинку из файла `icon.png` и показывает результат на canvas.
+
+```html
+<canvas id="preview"></canvas>
+<script type="module">
+  import { createClurimg } from "./clurimg-wasm.mjs";
+
+  const clurimg = await createClurimg();
+  const img = new Image();
+  img.src = "./icon.png";
+  await img.decode();
+
+  const canvas = document.querySelector("#preview");
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+
+  const source = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { imageData } = clurimg.recolor(source, { color: "#2ecc71" });
+  ctx.putImageData(imageData, 0, 0);
+</script>
+```
+
+- `createClurimg(wasmUrl?)` асинхронно загружает библиотеку. По умолчанию
+  `clurimg.wasm` ищется рядом с JS-модулем. Инициализируйте библиотеку один раз
+  и используйте полученный объект для нескольких изображений.
+- `recolor(source, options?)` синхронно принимает `ImageData` в формате RGBA
+  с 8 битами на канал и возвращает `{ imageData, matched }`. Результат имеет
+  те же размеры, исходный буфер остаётся доступен для повторной перекраски.
+  `matched` показывает, нашлись ли подходящие пиксели.
+- `options.color` принимает HEX из трёх или шести цифр, с `#` или без него.
+  По умолчанию используется `#3498db`. Установите `options.fullFill = true`
+  для заливки всех пикселей с ненулевой альфой.
+- Для получения PNG вызовите `canvas.toBlob(callback, "image/png")` после отрисовки
+  результата. Загрузку картинок и экспорт файла выполняет браузер.
 
 Для подключения напрямую к DOM и CSS также доступна исходная JS-версия ниже.
 

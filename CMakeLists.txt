@@ -30,6 +30,7 @@ if(CLURIMG_BUILD_DEMO)
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
                 "${CMAKE_CURRENT_SOURCE_DIR}/demo/index.html"
                 "${CMAKE_CURRENT_SOURCE_DIR}/demo/demo.js"
+                "${CMAKE_CURRENT_SOURCE_DIR}/demo/clurimg-wasm.mjs"
                 "${CMAKE_CURRENT_SOURCE_DIR}/demo/demo.css" "${demo_output}"
         DEPENDS "${demo_output}/clurimg.wasm"
         VERBATIM
