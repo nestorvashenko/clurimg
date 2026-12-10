@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clurimg · Перекраска изображений</title>
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Clurimg</h1>
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept="image/*">
+      <span><strong>Перетащите изображение</strong><small>или выберите файл</small></span>
+    </label>
+    <div class="controls">
+      <label class="accent"><input id="color" type="color" value="#3498db"> Цвет</label>
+      <label><input id="fill" type="checkbox"> Полная заливка</label>
+      <button id="save" disabled>Скачать PNG</button>
+    </div>
+    <p id="status" role="status"></p>
+    <section id="previews" aria-label="Сравнение изображений" hidden>
+      <figure><figcaption>Оригинал</figcaption><canvas id="original"></canvas></figure>
+      <figure><figcaption>Результат</figcaption><canvas id="result"></canvas></figure>
+    </section>
+  </main>
+</body>
+</html>
